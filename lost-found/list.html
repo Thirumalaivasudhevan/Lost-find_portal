@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Items - Lost & Found</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container animate-fade">
+        <header>
+            <h1>📋 Recent Posts</h1>
+            <div class="nav-links">
+                <a href="index.html" class="btn btn-secondary">🏠 Home</a>
+                <a href="list.html" class="btn btn-primary">Refresh List</a>
+            </div>
+        </header>
+
+        <!-- Search & Filter Section -->
+        <div class="card">
+            <form id="filterForm" class="form-grid" style="grid-template-columns: 2fr 1fr 1fr auto;">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search items, places...">
+
+                <select id="categoryInput" class="form-control">
+                    <option value="">All Categories</option>
+                    <option value="Documents">Documents</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <select id="typeInput" class="form-control">
+                    <option value="">All Types</option>
+                    <option value="Lost">Lost</option>
+                    <option value="Found">Found</option>
+                </select>
+
+                <button type="submit" class="btn btn-primary">Filter</button>
+            </form>
+        </div>
+
+        <div id="itemsGrid" class="items-grid">
+            <!-- Items will be injected here -->
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        function renderItems(items) {
+            const grid = document.getElementById('itemsGrid');
+            grid.innerHTML = '';
+
+            if (items.length === 0) {
+                grid.innerHTML = `
+                <div style="grid-column: 1/-1; text-align: center; color: white;">
+                    <h3>No items found matching your criteria.</h3>
+                </div>`;
+                return;
+            }
+
+            // Sort by newest first (reverse ID since ID is timestamp, or use date)
+            items.sort((a, b) => b.id - a.id);
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `item-card type-${item.type}`;
+
+                const statusBadge = `<span class="status-badge status-${item.status}">${item.status}</span>`;
+
+                const contactHtml = item.status !== 'Resolved'
+                    ? `<div class="contact-hint">📞 Contact: ${escapeHtml(item.contact)}</div>`
+                    : `<div style="color: var(--success); font-weight: bold;">✅ Item Returned / Resolved</div>`;
+
+                card.innerHTML = `
+                    ${statusBadge}
+                    <div class="item-header">
+                        <h3>${escapeHtml(item.item)}</h3>
+                    </div>
+                    <div class="item-meta">
+                        <span>🏷️ ${escapeHtml(item.type)}</span>
+                        <span>📂 ${escapeHtml(item.category)}</span>
+                        <span>📍 ${escapeHtml(item.place)}</span>
+                    </div>
+                    <div class="item-meta" style="color: #4b5563;">
+                        <span>📅 ${escapeHtml(item.date)}</span>
+                    </div>
+                    <div class="description">
+                        ${escapeHtml(item.description).replace(/\n/g, '<br>')}
+                    </div>
+                    ${contactHtml}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Filter Logic
+        function filterItems() {
+            const allItems = service.getAllItems();
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryInput').value;
+            const type = document.getElementById('typeInput').value;
+
+            const filtered = allItems.filter(item => {
+                const matchesSearch = !search ||
+                    item.item.toLowerCase().includes(search) ||
+                    item.description.toLowerCase().includes(search) ||
+                    item.place.toLowerCase().includes(search);
+
+                const matchesCategory = !category || item.category === category;
+                const matchesType = !type || item.type === type;
+
+                return matchesSearch && matchesCategory && matchesType;
+            });
+
+            renderItems(filtered);
+        }
+
+        document.getElementById('filterForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            filterItems();
+        });
+
+        // Initial Load
+        renderItems(service.getAllItems());
+    </script>
+</body>
+
+</html>
